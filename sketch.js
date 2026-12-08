@@ -7,6 +7,12 @@ const IS_TOUCH = (() => {
   if (q === '0') { return false; }
   return ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
 })();
+// Look & feel: industrial-minimal — pale aqua / misty blue / slate palette, one coral accent, square corners, IBM Plex
+const P0 = '#f5ffff', P1 = '#c2dfe3', P2 = '#9db4c0', P3 = '#5c6b73', P4 = '#253237';
+const POP = '#e8846b', POP_HI = '#eba390', POP_LO = '#905f51', INK_HI = '#384653', SOFT_HOV = '#b1ccd3', OFF_TXT = '#7d8f99';
+const SANS = 'IBM Plex Sans', MONO = 'IBM Plex Mono';
+const STAGE = '#fbf9f4', STAGE_TXT = P3, STAGE_EDGE = P4;   // creamy-white canvas behind the artboard
+const TOP_H = 72;                                  // header band height (desktop)
 const SAFE = { t: 0, b: 0, l: 0, r: 0 };      // iPhone notch / home-indicator insets (px)
 const pointer = { x: 0, y: 0 };               // last pointer position in canvas pixels
 const BAR_H = 48, ROW_H = 44;                 // touch: bottom action bar + context row heights
@@ -18,7 +24,7 @@ const ARTBOARD_PAD = 40;
 
 const DEFAULTS = { density: 2.6, weight: 0.7, cross: 0.5, outlines: 2, stipple: 0.5, tone: 0.5,
                    vignette: 0.55, cutout: 0.14, angle: 40, invert: false };
-const view = { W: 1200, H: 1200, ink: '#b3203f', paper: '#f3ead8', outlineW: 1.1, dotW: 1.0, wrap: false, bg: true };
+const view = { W: 1200, H: 1200, ink: '#b3203f', paper: '#fffdf8', outlineW: 1.1, dotW: 1.0, wrap: false, bg: true };
 
 
 let motifs = [];
@@ -583,7 +589,7 @@ function renderArtCache() {
 
 function layoutView() {
   const padX = IS_TOUCH ? 12 : ARTBOARD_PAD;
-  const padT = IS_TOUCH ? SAFE.t + 34 : ARTBOARD_PAD;
+  const padT = IS_TOUCH ? SAFE.t + 42 + 28 : TOP_H + 34;
   const padB = IS_TOUCH ? SAFE.b + BAR_H + ROW_H + 30 : ARTBOARD_PAD;
   const availW = width - PANEL_W - 2 * padX, availH = height - padT - padB;
   vs = clampN(Math.min(availW / view.W, availH / view.H), 0.05, 2);
@@ -627,34 +633,32 @@ function handleAt(mx, my) {
 }
 
 function drawStage() {
-  background('#2a2b30');
+  background(STAGE);
   const ctx = drawingContext;
   const bw = view.W * vs, bh = view.H * vs;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.5)';
-  ctx.shadowBlur = 28;
   ctx.fillStyle = view.paper;
   ctx.fillRect(vx, vy, bw, bh);
-  ctx.restore();
   if (artCanvas) { ctx.drawImage(artCanvas, vx, vy, bw, bh); }
+  ctx.strokeStyle = STAGE_EDGE; ctx.lineWidth = 1;
+  ctx.strokeRect(vx - 0.5, vy - 0.5, bw + 1, bh + 1);
 
   if (!IS_TOUCH) {
-    noStroke(); fill('#8d8e96'); textFont('sans-serif'); textStyle(NORMAL); textSize(11); textAlign(LEFT, BOTTOM);
-    text(`${view.W} × ${view.H} px${view.wrap ? '  ·  seamless tile' : ''}`, vx, vy - 8);
+    noStroke(); fill(STAGE_TXT); textFont(MONO); textStyle(NORMAL); textSize(11); textAlign(LEFT, BOTTOM);
+    text(`${view.W} × ${view.H} PX${view.wrap ? '  ·  SEAMLESS TILE' : ''}`, vx, vy - 8);
   }
 
   if (!motifs.length) {
     textAlign(CENTER, CENTER);
-    fill(0, 0, 0, 95);
-    textStyle(BOLD); textSize(24);
+    fill(37, 50, 55, 150);
+    textFont(SANS); textStyle(BOLD); textSize(24);
     text(IS_TOUCH ? 'Tap to add a photo' : 'Drop an image here', vx + bw / 2, vy + bh / 2 - 8);
-    textStyle(NORMAL); textSize(13);
-    text(IS_TOUCH ? 'it will be re-engraved as toile line art' : '(or double-click to browse) · it will be re-engraved as toile line art', vx + bw / 2, vy + bh / 2 + 20);
+    textFont(MONO); textStyle(NORMAL); textSize(11);
+    text(IS_TOUCH ? 'IT WILL BE RE-ENGRAVED AS TOILE LINE ART' : '(OR DOUBLE-CLICK TO BROWSE) · RE-ENGRAVED AS TOILE LINE ART', vx + bw / 2, vy + bh / 2 + 20);
   }
   if (dropActive) {
     ctx.save();
     ctx.setLineDash([10, 7]);
-    ctx.strokeStyle = '#2f80ed';
+    ctx.strokeStyle = POP;
     ctx.lineWidth = 3;
     ctx.strokeRect(vx + 4, vy + 4, bw - 8, bh - 8);
     ctx.restore();
@@ -666,7 +670,7 @@ function drawSelection() {
   const ctx = drawingContext;
   const h = handlePoints(selected);
   ctx.save();
-  ctx.strokeStyle = '#2f80ed';
+  ctx.strokeStyle = POP;
   ctx.lineWidth = 1.5;
   ctx.setLineDash([6, 4]);
   ctx.beginPath();
@@ -677,10 +681,10 @@ function drawSelection() {
   ctx.beginPath();
   ctx.moveTo(h.tm[0], h.tm[1]); ctx.lineTo(h.rot[0], h.rot[1]);
   ctx.stroke();
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = P0; ctx.strokeStyle = P4; ctx.lineWidth = 1.2;
   const hs = IS_TOUCH ? 9 : 5;
   h.corners.forEach((c) => { ctx.fillRect(c[0] - hs, c[1] - hs, hs * 2, hs * 2); ctx.strokeRect(c[0] - hs, c[1] - hs, hs * 2, hs * 2); });
-  ctx.beginPath(); ctx.arc(h.rot[0], h.rot[1], IS_TOUCH ? 12 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(h.rot[0], h.rot[1], IS_TOUCH ? 12 : 6, 0, Math.PI * 2); ctx.fillStyle = POP; ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -691,12 +695,13 @@ function drawToast() {
   const age = millis() - UI.toast.t;
   if (age > 3500) { UI.toast = null; return; }
   needsDraw = true;
-  textFont('sans-serif'); textSize(13); textAlign(CENTER, CENTER); textStyle(NORMAL);
-  const w = textWidth(UI.toast.msg) + 28;
-  const cx = (width - PANEL_W) / 2, cy = IS_TOUCH ? SAFE.t + 22 : height - 68;
+  textFont(SANS); textSize(13); textAlign(CENTER, CENTER); textStyle(NORMAL);
+  const w = textWidth(UI.toast.msg) + 36;
+  const cx = (width - PANEL_W) / 2, cy = IS_TOUCH ? SAFE.t + 70 : height - 68;
   const a = age > 3000 ? 255 * (1 - (age - 3000) / 500) : 255;
-  noStroke(); fill(20, 20, 24, a * 0.88); rect(cx - w / 2, cy - 15, w, 30, 15);
-  fill(255, 255, 255, a); text(UI.toast.msg, cx, cy + 1);
+  noStroke(); fill(37, 50, 55, a); rect(cx - w / 2, cy - 17, w, 34);
+  fill(232, 132, 107, a); rect(cx - w / 2, cy - 17, 4, 34);
+  fill(245, 255, 255, a); text(UI.toast.msg, cx + 2, cy + 1);
 }
 
 /* ───────────────────────── pieces, highlighted regions & animation ───────────────────────── */
@@ -985,10 +990,10 @@ function drawRegions() {
       const isSel = r === selectedRegion;
       ctx.save();
       trace(pts);
-      ctx.fillStyle = isSel ? 'rgba(47,128,237,.16)' : 'rgba(47,128,237,.06)';
+      ctx.fillStyle = isSel ? 'rgba(232,132,107,.18)' : 'rgba(232,132,107,.07)';
       ctx.fill();
       ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = isSel ? '#2f80ed' : 'rgba(47,128,237,.45)';
+      ctx.strokeStyle = isSel ? POP : 'rgba(232,132,107,.6)';
       ctx.lineWidth = isSel ? 1.8 : 1.2;
       ctx.stroke();
       ctx.restore();
@@ -997,8 +1002,8 @@ function drawRegions() {
   if (dragState && dragState.type === 'lasso') {
     ctx.save();
     trace(dragState.pts);
-    ctx.fillStyle = 'rgba(47,128,237,.2)'; ctx.fill();
-    ctx.strokeStyle = '#2f80ed'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(232,132,107,.22)'; ctx.fill();
+    ctx.strokeStyle = POP; ctx.lineWidth = 2; ctx.stroke();
     ctx.restore();
   }
 }
@@ -1049,43 +1054,47 @@ function effectName(r) {
   return e ? e.label.replace('Simulate ', '') : 'none';
 }
 
-function tbButton(r, label, active, enabled) {
-  const hov = !IS_TOUCH && enabled && hitR(pointer.x, pointer.y, r);
+function tbButton(r, label, active, enabled, kind) {
+  const ov = !IS_TOUCH && enabled && hitR(pointer.x, pointer.y, r);
+  const k = !enabled ? 'off' : (kind || (active ? 'dark' : 'sec'));
+  let bg, fg, st = null;
+  if (k === 'pri') { bg = ov ? POP_HI : POP; fg = P4; }
+  else if (k === 'dark') { bg = ov ? INK_HI : P4; fg = P0; }
+  else if (k === 'off') { bg = SOFT_HOV; fg = OFF_TXT; }
+  else { bg = ov ? P1 : P0; fg = P4; st = P4; }
   strokeWeight(1);
-  if (active) { fill('#2f80ed'); stroke('#2f80ed'); } else { fill(hov ? '#f1eee6' : '#ffffff'); stroke('#cfcabd'); }
-  rect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 8);
-  noStroke();
-  fill(active ? '#ffffff' : enabled ? '#26272b' : '#aaa79e');
+  if (st) { stroke(st); } else { noStroke(); }
+  fill(bg);
+  rect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+  noStroke(); fill(fg);
+  textFont(MONO); textStyle(NORMAL); textSize(r.w < 80 ? 10.5 : (IS_TOUCH ? 12 : 11));
   textAlign(IS_TOUCH ? CENTER : LEFT, CENTER);
-  text(label, IS_TOUCH ? r.x + r.w / 2 : r.x + 12, r.y + r.h / 2 + 0.5);
+  text(String(label).toUpperCase(), IS_TOUCH ? r.x + r.w / 2 : r.x + 12, r.y + r.h / 2 + 1);
 }
 
 function drawToolbar() {
   const tb = toolbarRects();
   if (!tb) { return; }
-  textFont('sans-serif'); textStyle(NORMAL); textSize(IS_TOUCH ? 14 : 12.5);
-  const ctx = drawingContext;
-  ctx.save();
+  textFont(MONO); textStyle(NORMAL); textSize(IS_TOUCH ? 12 : 11);
   if (!IS_TOUCH) {
-    ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
-    noStroke(); fill('#fbfaf7');
-    rect(tb.all.x - 6, tb.all.y - 6, tb.all.w + 12, tb.all.h + 12, 12);
+    stroke(P4); strokeWeight(1); fill(P0);
+    rect(tb.all.x - 6.5, tb.all.y - 6.5, tb.all.w + 13, tb.all.h + 13);
   }
-  ctx.restore();
   tbButton(tb.hl, IS_TOUCH ? (highlightMode ? '✎ Draw loop…' : '✎ Highlight') : (highlightMode ? '✎  Drag around a section…' : '✎  Highlight a section'), highlightMode, true);
   const has = !!selectedRegion;
   tbButton(tb.fx, has ? (IS_TOUCH ? `${effectName(selectedRegion)} ▾` : `Animation: ${effectName(selectedRegion)}  ▾`) : 'Animation ▾', menuOpen, has);
   const canSnd = has && !!selectedRegion.effect;
   tbButton(tb.snd, `♪ Sound ${canSnd && selectedRegion.sound ? 'on' : 'off'}`, canSnd && selectedRegion.sound, canSnd);
-  if (!IS_TOUCH) { tbButton(tb.gif, gifBusy ? '⬇  Rendering GIF…' : '⬇  Export GIF', false, isAnimating() && !gifBusy); }
+  if (!IS_TOUCH) { tbButton(tb.gif, gifBusy ? '↓ Rendering GIF…' : '↓ Export GIF', false, isAnimating() && !gifBusy); }
   if (menuOpen) {
     const labels = EFFECTS.map((e) => e.label).concat(['Stop & remove highlight']);
     tb.items.forEach((r, i) => {
       const cur = i < EFFECTS.length && selectedRegion && selectedRegion.effect === EFFECTS[i].id;
       const hov = !IS_TOUCH && hitR(pointer.x, pointer.y, r);
-      noStroke(); fill(hov ? '#e8eefb' : '#ffffff'); rect(r.x, r.y, r.w, r.h, 8);
-      fill(i === EFFECTS.length ? '#a3263c' : '#26272b'); textAlign(IS_TOUCH ? CENTER : LEFT, CENTER);
-      text((cur ? '✓ ' : '') + labels[i], IS_TOUCH ? r.x + r.w / 2 : r.x + 12, r.y + r.h / 2 + 0.5);
+      stroke(P4); strokeWeight(1); fill(hov ? P1 : P0); rect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+      noStroke(); fill(i === EFFECTS.length ? POP_LO : P4); textAlign(IS_TOUCH ? CENTER : LEFT, CENTER);
+      textFont(MONO); textSize(IS_TOUCH ? 12 : 11);
+      text(((cur ? '✓ ' : '') + labels[i]).toUpperCase(), IS_TOUCH ? r.x + r.w / 2 : r.x + 12, r.y + r.h / 2 + 1);
     });
   }
 }
@@ -1434,37 +1443,55 @@ async function exportGIF() {
 
 function drawGifProgress() {
   if (!gifBusy) { return; }
-  noStroke(); fill(0, 0, 0, 150); rect(0, 0, width, height);
+  noStroke(); fill(37, 50, 55, 170); rect(0, 0, width, height);
   const w = Math.min(320, width - 80), x = (width - w) / 2, y = height / 2;
-  fill('#fbfaf7'); rect(x - 20, y - 46, w + 40, 98, 14);
-  fill('#26272b'); textFont('sans-serif'); textStyle(NORMAL); textSize(14); textAlign(CENTER, CENTER);
-  text(`Rendering GIF…  ${Math.round(gifProgress * 100)}%`, width / 2, y - 20);
-  fill('#e2ded4'); rect(x, y + 6, w, 10, 5);
-  fill('#2f80ed'); rect(x, y + 6, Math.max(10, w * gifProgress), 10, 5);
+  stroke(P4); strokeWeight(1); fill(P0); rect(x - 20.5, y - 46.5, w + 41, 98);
+  noStroke(); fill(P4); textFont(MONO); textStyle(NORMAL); textSize(12); textAlign(CENTER, CENTER);
+  text(`RENDERING GIF…  ${Math.round(gifProgress * 100)}%`, width / 2, y - 20);
+  fill(P1); rect(x, y + 6, w, 10);
+  fill(POP); rect(x, y + 6, Math.max(4, w * gifProgress), 10);
 }
 
 /* ───────────────────────── always-visible export buttons (top-right) ───────────────────────── */
 
 function topButtons() {
-  const w = 132, h = 34, y = 12;
-  return { gif: { x: width - w - 12, y, w, h }, svg: { x: width - 2 * w - 20, y, w, h } };
+  const w = 132, h = 34, y = (TOP_H - h) / 2;
+  return { gif: { x: width - w - 32, y, w, h }, svg: { x: width - 2 * w - 40, y, w, h } };
 }
 
 function drawTopButtons() {
   if (IS_TOUCH) { drawActionBar(); return; }
   const tb = topButtons();
-  textFont('sans-serif'); textStyle(NORMAL); textSize(IS_TOUCH ? 14 : 12.5);
-  tbButton(tb.svg, '⬇  Export SVG', false, motifs.length > 0);
-  tbButton(tb.gif, gifBusy ? '⬇  Rendering…' : '⬇  Export GIF', false, isAnimating() && !gifBusy);
+  tbButton(tb.svg, '↓ Export SVG', false, motifs.length > 0, 'sec');
+  tbButton(tb.gif, gifBusy ? '↓ Rendering…' : '↓ Export GIF', false, isAnimating() && !gifBusy, 'pri');
 }
 
 /* ───────────────────────── hint text (not a control) ───────────────────────── */
 
+function drawHeader() {
+  const h = IS_TOUCH ? SAFE.t + 42 : TOP_H;
+  noStroke(); fill(P1); rect(0, 0, width, h);
+  stroke(P4); strokeWeight(1); line(0, h - 0.5, width, h - 0.5);
+  const x = IS_TOUCH ? 16 : 32;
+  noStroke(); fill(POP);
+  if (IS_TOUCH) {
+    rect(x, SAFE.t + 15, 10, 10);
+    textFont(SANS); textStyle(BOLD); textSize(17); fill(P4); textAlign(LEFT, CENTER);
+    text('Toile wallpaper maker', x + 18, SAFE.t + 21);
+  } else {
+    rect(x, 20, 12, 12);
+    textFont(SANS); textStyle(BOLD); textSize(24); fill(P4); textAlign(LEFT, CENTER);
+    text('Toile wallpaper maker', x + 22, 26);
+    textFont(MONO); textStyle(NORMAL); textSize(11); fill(P3);
+    text('DROP IMAGES · ENGRAVE AS TOILE · ANIMATE · EXPORT SVG / GIF', x, 54);
+  }
+}
+
 function drawHint() {
   if (IS_TOUCH) { return; }
-  noStroke(); fill('#8d8e96'); textFont('sans-serif'); textStyle(NORMAL); textSize(12); textAlign(CENTER, CENTER);
-  text('Drop images · click one, then drag it, resize (corners) or rotate (round handle)', width / 2, height - 30);
-  text('Highlight a section → choose an animation (sound can be toggled) · M mutes · S saves SVG · G saves GIF · D duplicate · Delete remove', width / 2, height - 14);
+  noStroke(); fill(STAGE_TXT); textFont(MONO); textStyle(NORMAL); textSize(11); textAlign(CENTER, CENTER);
+  text('DROP IMAGES · CLICK ONE, THEN DRAG · CORNERS RESIZE · ROUND HANDLE ROTATES', width / 2, height - 30);
+  text('HIGHLIGHT → ANIMATE · M MUTE · S SVG · G GIF · D COPY · DELETE REMOVE', width / 2, height - 14);
 }
 
 /* ───────────────────────── p5 lifecycle & input ───────────────────────── */
@@ -1474,6 +1501,15 @@ function setup() {
 }
 
 function setupMain() {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap';
+  link.onload = () => {
+    Promise.all(['400 16px "IBM Plex Sans"', '700 16px "IBM Plex Sans"', '400 16px "IBM Plex Mono"'].map((f) => document.fonts.load(f)))
+      .then(() => { needsDraw = true; }).catch(() => {});
+  };
+  document.head.appendChild(link);
+  document.body.style.background = STAGE;
   readSafeArea();
   cnv = createCanvas(window.innerWidth, window.innerHeight);
   attachPointerEvents();
@@ -1540,6 +1576,7 @@ function drawMain() {
   layoutView();
   if (artDirty) { renderArtCache(); artDirty = false; }
   drawStage();
+  drawHeader();
   drawAnimated();
   tickAudio();
   drawSelection();
@@ -1571,7 +1608,7 @@ function actionBar() {
   const bw = (W - gap * (n - 1)) / n;
   const y = height - SAFE.b - BAR_H - 6;
   const defs = [
-    { id: 'add', label: '＋ Photo', on: true, run: () => { fileInput.click(); } },
+    { id: 'add', label: '+ Photo', kind: 'pri', on: true, run: () => { fileInput.click(); } },
     { id: 'dup', label: 'Copy', on: !!selected, run: () => { duplicateSelected(); artDirty = true; needsDraw = true; } },
     { id: 'del', label: 'Delete', on: !!selected, run: () => { deleteSelected(); artDirty = true; needsDraw = true; } },
     { id: 'snd', label: muted ? '♪ Muted' : '♪ Sound', on: true, run: () => { toggleMute(); } },
@@ -1583,8 +1620,7 @@ function actionBar() {
 
 function drawActionBar() {
   const bar = actionBar();
-  textFont('sans-serif'); textStyle(NORMAL); textSize(13);
-  bar.forEach((b) => { tbButton(b.r, b.label, false, b.on); });
+  bar.forEach((b) => { tbButton(b.r, b.label, false, b.on, b.kind); });
 }
 
 function shareRects() {
@@ -1596,15 +1632,15 @@ function shareRects() {
 function drawShareSheet() {
   if (!shareFile) { return; }
   const r = shareRects();
-  noStroke(); fill(0, 0, 0, 150); rect(0, 0, width, height);
-  fill('#fbfaf7'); rect(r.card.x, r.card.y, r.card.w, r.card.h, 16);
-  fill('#26272b'); textFont('sans-serif'); textStyle(BOLD); textSize(16); textAlign(CENTER, CENTER);
+  noStroke(); fill(37, 50, 55, 170); rect(0, 0, width, height);
+  stroke(P4); strokeWeight(1); fill(P0); rect(r.card.x + 0.5, r.card.y + 0.5, r.card.w - 1, r.card.h - 1);
+  noStroke(); fill(POP); rect(r.card.x, r.card.y, 5, r.card.h);
+  fill(P4); textFont(SANS); textStyle(BOLD); textSize(17); textAlign(CENTER, CENTER);
   text(shareFile.name.endsWith('.gif') ? 'Your GIF is ready' : 'Your SVG is ready', width / 2, r.card.y + 28);
-  textStyle(NORMAL); textSize(12); fill('#6f6e69');
-  text(shareFile.name.endsWith('.gif') ? 'Choose “Save Image” to add it to Photos' : 'Choose “Save to Files” to keep it', width / 2, r.card.y + 54);
-  textSize(15);
-  tbButton(r.go, 'Save / Share', true, true);
-  tbButton(r.close, 'Close', false, true);
+  textFont(MONO); textStyle(NORMAL); textSize(10.5); fill(P3);
+  text(shareFile.name.endsWith('.gif') ? 'CHOOSE “SAVE IMAGE” TO ADD TO PHOTOS' : 'CHOOSE “SAVE TO FILES” TO KEEP IT', width / 2, r.card.y + 54);
+  tbButton(r.go, 'Save / Share', false, true, 'pri');
+  tbButton(r.close, 'Close', false, true, 'sec');
 }
 
 function deliverFile() {
